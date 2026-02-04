@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "author": "Felix Kaechele",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": -124.8,
+      "left": -71.96,
+      "attrs": { "builder": "esp-idf" }
+    },
+    {
+      "type": "chip-proflame2",
+      "id": "proflame2",
+      "top": -181.38,
+      "left": -52.8,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    ["esp:TX", "$serialMonitor:RX", "", []],
+    ["esp:RX", "$serialMonitor:TX", "", []],
+    ["esp:GND.1", "proflame2:GND", "black", ["h-28.65", "v-192"]],
+    ["proflame2:RX", "esp:27", "gray", ["h30.61", "v182.4"]],
+    ["proflame2:TX", "esp:25", "orange", ["h21.01", "v172.8"]],
+    ["proflame2:VCC", "esp:3V3", "red", ["h-19.2", "v28.8", "h19.05"]]
+  ],
+  "serialMonitor": { "convertEol": true, "display": "terminal" },
+  "dependencies": {}
+}

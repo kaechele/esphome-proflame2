@@ -1,0 +1,15 @@
+[wokwi]
+version = 1
+firmware = ".esphome/build/proflame2-test/.pioenvs/proflame2-test/firmware.bin"
+elf = ".esphome/build/proflame2-test/.pioenvs/proflame2-test/firmware.elf"
+gdbServerPort = 3333
+rfc2217ServerPort = 40001
+
+[[chip]]
+name = "proflame2"
+binary = "dist/proflame2.wasm"
+
+[[net.forward]]
+# This feature requires a paid Wokwi subscription
+from = "localhost:40000"
+to = "target:80"

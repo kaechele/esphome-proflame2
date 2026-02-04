@@ -1,0 +1,5 @@
+# These come from upstream, ignore them to keep diffs clean
+.clang-*
+
+# No, prettier, this is not Markdown
+.clangd

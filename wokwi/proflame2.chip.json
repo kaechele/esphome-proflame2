@@ -1,0 +1,70 @@
+{
+  "name": "proflame2",
+  "author": "Felix Kaechele <felix@kaechele.ca>",
+  "pins": ["GND", "VCC", "RX", "TX"],
+  "controls": [
+    {
+      "id": "controlState",
+      "label": "Control State",
+      "type": "range",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "powerOn",
+      "label": "Power On",
+      "type": "range",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "thermostatMode",
+      "label": "Thermostat Mode",
+      "type": "range",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "lightLevel",
+      "label": "Light Level",
+      "type": "range",
+      "min": 0,
+      "max": 6
+    },
+    {
+      "id": "pilotLight",
+      "label": "Pilot Light",
+      "type": "range",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "flameHeight",
+      "label": "Flame Height",
+      "type": "range",
+      "min": 0,
+      "max": 6
+    },
+    {
+      "id": "auxOn",
+      "label": "AUX On",
+      "type": "range",
+      "min": 0,
+      "max": 1
+    },
+    {
+      "id": "comfortFanSpeed",
+      "label": "Comfort Fan Speed",
+      "type": "range",
+      "min": 0,
+      "max": 6
+    },
+    {
+      "id": "splitFlow",
+      "label": "Split Flow",
+      "type": "range",
+      "min": 0,
+      "max": 1
+    }
+  ]
+}

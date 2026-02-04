@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug ESPHome Proflame2",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/.esphome/build/proflame2-test/.pioenvs/proflame2-test/firmware.elf",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "${userHome}/.platformio/packages/tool-xtensa-esp-elf-gdb/bin/xtensa-esp32-elf-gdb",
+      "miDebuggerServerAddress": "localhost:3333",
+      "preLaunchTask": "esphome-proflame2: Compile and start simulator"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+If:
+  PathMatch: components/.*
+CompileFlags:
+  Add: [-xc++, -std=c++20, -Wall, -Wno-unused-const-variable]
+
+---
+
+If:
+  PathMatch: wokwi/.*
+CompileFlags:
+  Add: [-xc, -std=c23, -Wall, -Wno-unused-const-variable]

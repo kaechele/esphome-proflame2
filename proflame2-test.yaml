@@ -1,0 +1,87 @@
+esphome:
+  name: proflame2-test
+  friendly_name: Proflame 2 Dev Board
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+button:
+  - platform: restart
+    name: Restart
+  - platform: template
+    name: Log State
+    on_press:
+      then:
+        - lambda: |-
+            id(proflame2_dev).dump_state();
+
+logger:
+  hardware_uart: UART0
+  level: VERY_VERBOSE
+  initial_level: VERBOSE
+#  logs:
+#    proflame2: VERY_VERBOSE
+#    proflame2.fan: VERY_VERBOSE
+#    proflame2.binary_sensor: VERY_VERBOSE
+#    proflame2.light: VERY_VERBOSE
+#    proflame2.switch: VERY_VERBOSE
+#    light: VERY_VERBOSE
+#    fan: VERY_VERBOSE
+#    switch: VERY_VERBOSE
+#    binary_sensor: VERY_VERBOSE
+
+web_server:
+  version: 3
+
+wifi:
+  networks:
+    - ssid: Wokwi-GUEST
+
+external_components:
+  - source: components
+
+# Proflame 2 specific configuration
+uart:
+  id: uart_proflame2
+  tx_pin: GPIO27
+  rx_pin: GPIO25
+  baud_rate: 9600
+  #debug:
+
+proflame2:
+  id: proflame2_dev
+  uart_id: uart_proflame2 # Optional if using only one UART
+
+binary_sensor:
+  - platform: proflame2
+    control_state:
+      id: control_state
+      name: IFC Control State
+
+fan:
+  - platform: proflame2
+    id: comfort_fan
+    name: Comfort Fan
+
+light:
+  - platform: proflame2
+    flame:
+      id: flame
+      name: Flame
+    light:
+      id: night_light
+      name: Night Light
+
+switch:
+  - platform: proflame2
+    aux:
+      id: aux
+      name: Fireplace AUX
+    pilot_light:
+      id: pilot_light
+      name: Continuous Pilot
+    split_flow:
+      id: split_flow
+      name: Split Flow

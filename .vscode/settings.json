@@ -1,0 +1,8 @@
+{
+  "C_Cpp.formatting": "clangFormat",
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "clangd.fallbackFlags": [
+    "--include-directory=${workspaceFolder}/.esphome/build/proflame2-test/src",
+    "--include-directory=${workspaceFolder}/.esphome/build/proflame2-test/.piolibdeps/proflame2-test/ArduinoJson/src"
+  ]
+}

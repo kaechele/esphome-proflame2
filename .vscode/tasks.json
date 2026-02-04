@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "esphome-proflame2: Compile custom chip and ESPHome",
+      "type": "shell",
+      "command": "make all",
+      "problemMatcher": []
+    },
+    {
+      "label": "esphome-proflame2: Start Wokwi Simulator",
+      "command": "${command:wokwi-vscode.start}",
+      "problemMatcher": [],
+      "hide": true
+    },
+    {
+      "label": "esphome-proflame2: Compile and start simulator",
+      "dependsOn": [
+        "esphome-proflame2: Compile custom chip and ESPHome",
+        "esphome-proflame2: Start Wokwi Simulator"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}
