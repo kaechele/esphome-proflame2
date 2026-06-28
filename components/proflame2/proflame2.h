@@ -107,16 +107,6 @@ struct Proflame2FunctionListener {
       on_state_change;  // Callback to send the current state when the listener is triggered.
 };
 
-// register custom to_string functions for logging and debugging
-using std::to_string;
-std::string to_string(const Proflame2Function &function);
-std::string to_string(const Proflame2CommandType &type);
-std::string to_string(const Proflame2Register &reg);
-std::string to_string(const Proflame2Mode &mode);
-std::string to_string(const Proflame2Packet &packet);
-std::string to_string(const Proflame2ControlState &state);
-std::string to_string(const Proflame2State &state);
-
 class Proflame2 : public PollingComponent, public uart::UARTDevice {
  public:
   void setup() override;
@@ -124,7 +114,14 @@ class Proflame2 : public PollingComponent, public uart::UARTDevice {
   void loop() override;
   void dump_config() override;
 
+  const LogString *function_to_string(const Proflame2Function &function);
+  const LogString *command_type_to_string(const Proflame2CommandType &type);
+  const LogString *register_to_string(const Proflame2Register &reg);
+  const LogString *mode_to_string(const Proflame2Mode &mode);
+  const LogString *control_state_to_string(const Proflame2ControlState &state);
+
   void dump_state();
+  void log_packet(const Proflame2Packet &packet);
 
   void register_listener(Proflame2Function function, const std::function<void(Proflame2State *)> &on_state_change);
   static uint8_t calculate_checksum(Proflame2Packet *packet);

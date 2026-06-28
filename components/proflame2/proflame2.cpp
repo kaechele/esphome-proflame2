@@ -1,6 +1,5 @@
 #include <bit>
 #include <cstdint>
-#include <format>
 
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
@@ -54,7 +53,7 @@ void Proflame2::loop() {
       auto packet = std::bit_cast<Proflame2Packet>(*data);
       bool is_valid = validate_checksum(&packet);
       if (is_valid) {
-        ESP_LOGVV(PACKET_TAG, to_string(packet).c_str());
+        log_packet(packet);
         this->received_packet_(&packet);
       }
     }
@@ -76,7 +75,19 @@ void Proflame2::dump_config() {
   }
 }
 
-void Proflame2::dump_state() { ESP_LOGI(TAG, to_string(this->state_).c_str()); }
+void Proflame2::dump_state() {
+  ESP_LOGI(TAG, "ctrl=%s, mode=%s, pilot=%s, aux=%s, split_flow=%s, light=%d, flame=%d, fan=%d",
+           LOG_STR_ARG(control_state_to_string(this->state_.control)),
+           LOG_STR_ARG(mode_to_string(this->state_.state1.mode)), TRUEFALSE(this->state_.state1.continuous_pilot_on),
+           TRUEFALSE(this->state_.state2.aux_on), TRUEFALSE(this->state_.state2.split_flow_on),
+           this->state_.state1.light_level, this->state_.state2.flame_height, this->state_.state2.comfort_fan_speed);
+}
+
+void Proflame2::log_packet(const Proflame2Packet &packet) {
+  ESP_LOGVV(PACKET_TAG, "[%x %x %x]: cmd=%s, reg=%x, csum=%x", packet.cmd.payload[0], packet.cmd.payload[1],
+            packet.cmd.payload[2], LOG_STR_ARG(command_type_to_string(packet.cmd.type)),
+            LOG_STR_ARG(register_to_string(packet.cmd.reg)), packet.checksum);
+}
 
 void Proflame2::register_listener(Proflame2Function function,
                                   const std::function<void(Proflame2State *)> &on_state_change) {
@@ -91,88 +102,76 @@ void Proflame2::register_listener(Proflame2Function function,
 
 // String conversion helper functions
 
-std::string to_string(const Proflame2Function &function) {
+const LogString *function_to_string(const Proflame2Function &function) {
   switch (function) {
     case Proflame2Function::AUX:
-      return "AUX";
+      return LOG_STR("AUX");
     case Proflame2Function::COMFORT_FAN:
-      return "COMFORT_FAN";
+      return LOG_STR("COMFORT_FAN");
     case Proflame2Function::CONTROL:
-      return "CONTROL";
+      return LOG_STR("CONTROL");
     case Proflame2Function::FLAME:
-      return "FLAME";
+      return LOG_STR("FLAME");
     case Proflame2Function::LIGHT:
-      return "LIGHT";
+      return LOG_STR("LIGHT");
     case Proflame2Function::MODE:
-      return "MODE";
+      return LOG_STR("MODE");
     case Proflame2Function::PILOT_LIGHT:
-      return "PILOT_LIGHT";
+      return LOG_STR("PILOT_LIGHT");
     case Proflame2Function::SPLIT_FLOW:
-      return "SPLIT_FLOW";
+      return LOG_STR("SPLIT_FLOW");
     default:
-      return "UNKNOWN";
+      return LOG_STR("UNKNOWN");
   }
 }
 
-std::string to_string(const Proflame2CommandType &type) {
+const LogString *command_type_to_string(const Proflame2CommandType &type) {
   auto t = static_cast<uint8_t>(type);
-  return std::format("{} {}", (t & 0xf) == 0xd ? "SET" : "GET", t & RESPONSE_MASK ? "RESPONSE" : "REQUEST");
+  if ((t & 0xf) == 0xd) {
+    return (t & RESPONSE_MASK) ? LOG_STR("SET RESPONSE") : LOG_STR("SET REQUEST");
+  }
+  return (t & RESPONSE_MASK) ? LOG_STR("GET RESPONSE") : LOG_STR("GET REQUEST");
 }
 
-std::string to_string(const Proflame2Register &reg) {
+const LogString *register_to_string(const Proflame2Register &reg) {
   switch (reg) {
     case Proflame2Register::CONTROL:
-      return "CONTROL";
+      return LOG_STR("CONTROL");
     case Proflame2Register::STATE_1:
-      return "STATE_1";
+      return LOG_STR("STATE_1");
     case Proflame2Register::STATE_2:
-      return "STATE_2";
+      return LOG_STR("STATE_2");
     default:
-      return "UNKNOWN";
+      return LOG_STR("UNKNOWN");
   }
 }
 
-std::string to_string(const Proflame2Mode &mode) {
-  switch (mode) {
-    case Proflame2Mode::OFF:
-      return "OFF";
-    case Proflame2Mode::ON:
-      return "ON";
-    case Proflame2Mode::THERMOSTAT:
-      return "THERMOSTAT";
-    case Proflame2Mode::SMART:
-      return "SMART";
-    default:
-      return "UNKNOWN";
-  }
-}
-
-std::string to_string(const Proflame2Packet &packet) {
-  return std::format("Proflame2Packet{{cmd={}, payload=[{:#04x}, {:#04x}, {:#04x}], reg={}, checksum={:#04x}}}",
-                     to_string(packet.cmd.type), packet.cmd.payload[0], packet.cmd.payload[1], packet.cmd.payload[2],
-                     to_string(packet.cmd.reg), packet.checksum);
-}
-
-std::string to_string(const Proflame2ControlState &state) {
+const LogString *control_state_to_string(const Proflame2ControlState &state) {
   switch (state) {
     case Proflame2ControlState::UNKNOWN:
-      return "Unknown";
+      return LOG_STR("Unknown");
     case Proflame2ControlState::UART:
-      return "UART";
+      return LOG_STR("UART");
     case Proflame2ControlState::EXTERNAL:
-      return "External";
+      return LOG_STR("External");
     default:
-      return "Invalid";
+      return LOG_STR("Invalid");
   }
 }
 
-std::string to_string(const Proflame2State &state) {
-  return "Proflame2State{control=" + to_string(state.control) +
-         ", pilot_on=" + to_string(state.state1.continuous_pilot_on) +
-         ", light_level=" + to_string(state.state1.light_level) + ", mode=" + to_string(state.state1.mode) +
-         ", flame_height=" + to_string(state.state2.flame_height) + ", aux_on=" + TRUEFALSE(state.state2.aux_on) +
-         ", comfort_fan_speed=" + to_string(state.state2.comfort_fan_speed) +
-         ", split_flow_on=" + TRUEFALSE(state.state2.split_flow_on) + "}";
+const LogString *mode_to_string(const Proflame2Mode &mode) {
+  switch (mode) {
+    case Proflame2Mode::OFF:
+      return LOG_STR("OFF");
+    case Proflame2Mode::ON:
+      return LOG_STR("ON");
+    case Proflame2Mode::THERMOSTAT:
+      return LOG_STR("THERMOSTAT");
+    case Proflame2Mode::SMART:
+      return LOG_STR("SMART");
+    default:
+      return LOG_STR("UNKNOWN");
+  }
 }
 
 bool Proflame2::get_switch_is_on(Proflame2Function function) {
@@ -282,15 +281,16 @@ void Proflame2::process_command_queue_() {
   uint32_t msg_age = now - cmd.timestamp;
 
   if (msg_age > RECEIVE_TIMEOUT) {
-    ESP_LOGW(TAG, "Command %s(%s) timeout, command discarded", to_string(cmd.command.type).c_str(),
-             to_string(cmd.command.reg).c_str());
+    ESP_LOGW(TAG, "Command %s(%s) timeout, command discarded", LOG_STR_ARG(command_type_to_string(cmd.command.type)),
+             LOG_STR_ARG(register_to_string(cmd.command.reg)));
     this->command_queue_.pop_front();
     return;
   }
 
   if (may_send) {
-    ESP_LOGV(TAG, "Retrying command %s(%s) after delay (message age %d ms)", to_string(cmd.command.type).c_str(),
-             to_string(cmd.command.reg).c_str(), msg_age);
+    ESP_LOGV(TAG, "Retrying command %s(%s) after delay (message age %d ms)",
+             LOG_STR_ARG(command_type_to_string(cmd.command.type)), LOG_STR_ARG(register_to_string(cmd.command.reg)),
+             msg_age);
     this->send_raw_command_(cmd.command);
   }
 }
@@ -397,9 +397,11 @@ void Proflame2::flush_all_listeners_() {
 void Proflame2::received_packet_(const Proflame2Packet *packet) {
   bool is_response = (static_cast<uint8_t>(packet->cmd.type) & RESPONSE_MASK) != 0;
   if (!is_response) {
-    ESP_LOGVV(PACKET_TAG, "Received Proflame 2 packet that is not a response: %s", to_string(*packet).c_str());
+    ESP_LOGVV(PACKET_TAG, "Received Proflame 2 packet that is not a response");
+    log_packet(*packet);
     return;
   }
+  (void) packet;  // Use packet parameter in all paths
 
   if (!this->command_queue_.empty()) {
     auto cmd = this->command_queue_.front().command;
@@ -424,7 +426,8 @@ void Proflame2::received_packet_(const Proflame2Packet *packet) {
       this->update_state2_(std::bit_cast<Proflame2State2>(packet->cmd.payload[1]));
       break;
     default:
-      ESP_LOGVV(PACKET_TAG, "Payload with invalid register: %s", to_string(*packet).c_str());
+      ESP_LOGVV(PACKET_TAG, "Payload with invalid register");
+      log_packet(*packet);
   }
   this->last_reported_state_ = this->state_;
   this->flush_listeners_();
@@ -514,8 +517,8 @@ template<typename T> bool Proflame2::update_if_changed_(Proflame2Function func, 
   }
 
   if (changed) {
-    ESP_LOGV(TAG, "Function %s changed from %s to %s", to_string(func).c_str(), to_string(current_value).c_str(),
-             to_string(new_value).c_str());
+    ESP_LOGV(TAG, "Function %s changed from %d to %d", LOG_STR_ARG(function_to_string(func)),
+             static_cast<int>(current_value), static_cast<int>(new_value));
     this->changed_functions_.insert(func);
     return true;
   }

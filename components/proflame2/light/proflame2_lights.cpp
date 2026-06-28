@@ -23,7 +23,7 @@ void Proflame2BaseLight::setup() {
         break;
       default:
         ESP_LOGE(TAG, "Proflame2Light: Function mismatch, can't read light level for %s",
-                 to_string(this->function_).c_str());
+                 this->parent_->function_to_string(this->function_));
         return;
     }
 
@@ -41,14 +41,16 @@ void Proflame2BaseLight::setup() {
     }
 
     ESP_LOGV(TAG, "Proflame2%s: Received state update: Light Level=%d, ESPHome Value=%f",
-             to_string(this->function_).c_str(), light_level, bri);
+             this->parent_->function_to_string(this->function_), light_level, bri);
     call.set_state(this->parent_->is_on());  // Flame or Light can only be on if the fireplace itself is on
     call.set_brightness(bri);
     call.perform();
   });
 }
 
-void Proflame2BaseLight::dump_config() { ESP_LOGCONFIG(TAG, "Proflame2 %s:", to_string(this->function_).c_str()); }
+void Proflame2BaseLight::dump_config() {
+  ESP_LOGCONFIG(TAG, "Proflame2 %s:", this->parent_->function_to_string(this->function_));
+}
 
 void Proflame2BaseLight::write_state(light::LightState *state) {
   float brightness;
