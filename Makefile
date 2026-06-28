@@ -1,6 +1,7 @@
 ESPHOME_NAME ?= proflame2-test
 ESPHOME_CONFIG ?= $(ESPHOME_NAME).yaml
-WASI_SYSROOT ?= /usr/wasm32-wasi
+WASI_SDK ?= /opt/wasi-sdk
+WASI_SYSROOT ?= $(WASI_SDK)/share/wasi-sysroot
 
 PRETTIER := $(shell command -v prettier 2> /dev/null)
 CLANG_FORMAT := $(shell command -v clang-format 2> /dev/null)
@@ -47,7 +48,7 @@ $(FIRMWARE_FILE): .venv $(COMPONENT_FILES) $(ESPHOME_CONFIG)
 	touch $(FIRMWARE_FILE)
 
 dist/proflame2.wasm: dist wokwi/proflame2.chip.c wokwi/wokwi-api.h
-	clang --target=wasm32-wasi --sysroot $(WASI_SYSROOT) -nostartfiles -Wl,--import-memory -Wl,--export-table -Wl,--no-entry -Werror -std=c23 -o dist/proflame2.wasm wokwi/proflame2.chip.c
+	$(WASI_SDK)/bin/clang --target=wasm32-wasip1 --sysroot $(WASI_SYSROOT) -nostartfiles -Wl,--import-memory -Wl,--export-table -Wl,--no-entry -Werror -std=c23 -o dist/proflame2.wasm wokwi/proflame2.chip.c
 
 .PHONY: format
 format:

@@ -12,6 +12,7 @@ static const int LIGHT_MAX_LEVEL = 6;  // Maximum light level for Proflame 2
 
 void Proflame2BaseLight::setup() {
   this->parent_->register_listener(this->function_, [this](Proflame2State *state) {
+    (void) state;
     uint8_t light_level = 0;
 
     switch (this->function_) {
@@ -29,6 +30,7 @@ void Proflame2BaseLight::setup() {
 
     auto call = this->state_->make_call();
     if (light_level == 0) {
+      this->brightness_ = 0;
       call.set_state(false);
       call.set_brightness(0);
       call.perform();
@@ -36,9 +38,11 @@ void Proflame2BaseLight::setup() {
     }
 
     float bri = remap<float, uint8_t>(light_level, 0, LIGHT_MAX_LEVEL, 0.0f, 1.0f);
-    if (bri == this->brightness_) {
+    if (light_level == this->brightness_) {
       return;  // No change in brightness, nothing to do
     }
+
+    this->brightness_ = light_level;
 
     ESP_LOGV(TAG, "Proflame2%s: Received state update: Light Level=%d, ESPHome Value=%f",
              this->parent_->function_to_string(this->function_), light_level, bri);

@@ -4,7 +4,6 @@
 #include <array>
 #include <deque>
 #include <functional>
-#include <unordered_set>
 #include <vector>
 
 #include "esphome/components/binary_sensor/binary_sensor.h"
@@ -24,6 +23,8 @@ enum class Proflame2Function : uint8_t {
   PILOT_LIGHT,
   SPLIT_FLOW,
 };
+
+constexpr size_t PROFLAME2_FUNCTION_COUNT = static_cast<size_t>(Proflame2Function::SPLIT_FLOW) + 1;
 
 enum class Proflame2CommandType : uint8_t {
   SET = 0x5D,
@@ -181,7 +182,7 @@ class Proflame2 : public PollingComponent, public uart::UARTDevice {
   Proflame2State state_;
   Proflame2State last_reported_state_;
   std::vector<Proflame2FunctionListener> listeners_;
-  std::unordered_set<Proflame2Function> changed_functions_{};
+  std::array<bool, PROFLAME2_FUNCTION_COUNT> changed_functions_{};
 
   std::deque<Proflame2QueueCommand> command_queue_;
   uint32_t last_command_timestamp_ = 0;

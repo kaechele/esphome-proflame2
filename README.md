@@ -202,6 +202,15 @@ when building the firmware:
   building, this will use the `${ESPHOME_NAME}.yaml` (i.e.
   `proflame2-test.yaml`) in the project's root directory.
 
+- **`WASI_SDK`**: (default: `/opt/wasi-sdk`)
+
+  Location of the WASI SDK. You can download a pre-compiled distribution of the
+  WASI SDK at https://github.com/WebAssembly/wasi-sdk/releases Either extract
+  the tarball to `/opt/wasi-sdk` or use this environment variable to point the
+  build system at the right location. If your environent has a working clang
+  installation in `/usr/bin` set this to `/usr` and set `WASI_SYSROOT` to the
+  appropriate location for your environment.
+
 - **`WASI_SYSROOT`** (default: `/usr/wasm32-wasi`)
 
   Location of the WASI system root folder. Fedora's `wasi-libc-static` package

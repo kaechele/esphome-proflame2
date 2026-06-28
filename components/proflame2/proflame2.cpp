@@ -34,6 +34,24 @@ constexpr uint8_t POWER_ON_ONLY_FEATURES_MASK = 0x7c;
 // Bitmask for the Continuous Pilot Light setting
 constexpr uint8_t CONTINUOUS_PILOT_BIT = 0x07;
 
+Proflame2CommandType expected_response_type(const Proflame2CommandType type) {
+  switch (type) {
+    case Proflame2CommandType::SET:
+      return Proflame2CommandType::SET_RESPONSE;
+    case Proflame2CommandType::GET:
+      return Proflame2CommandType::GET_RESPONSE;
+    case Proflame2CommandType::SET_RESPONSE:
+      return Proflame2CommandType::SET_RESPONSE;
+    case Proflame2CommandType::GET_RESPONSE:
+    default:
+      return Proflame2CommandType::GET_RESPONSE;
+  }
+}
+
+bool response_matches_command(const Proflame2Command &command, const Proflame2Packet &packet) {
+  return command.reg == packet.cmd.reg && expected_response_type(command.type) == packet.cmd.type;
+}
+
 void Proflame2::setup() { this->assert_control_(); }
 
 void Proflame2::update() {
@@ -47,7 +65,7 @@ void Proflame2::update() {
 }
 
 void Proflame2::loop() {
-  if (this->available()) {
+  if (this->available() >= sizeof(Proflame2Packet)) {
     auto data = this->read_array<6>();
     if (data) {
       auto packet = std::bit_cast<Proflame2Packet>(*data);
@@ -84,7 +102,7 @@ void Proflame2::dump_state() {
 }
 
 void Proflame2::log_packet(const Proflame2Packet &packet) {
-  ESP_LOGVV(PACKET_TAG, "[%x %x %x]: cmd=%s, reg=%x, csum=%x", packet.cmd.payload[0], packet.cmd.payload[1],
+  ESP_LOGVV(PACKET_TAG, "[%x %x %x]: cmd=%s, reg=%s, csum=%x", packet.cmd.payload[0], packet.cmd.payload[1],
             packet.cmd.payload[2], LOG_STR_ARG(command_type_to_string(packet.cmd.type)),
             LOG_STR_ARG(register_to_string(packet.cmd.reg)), packet.checksum);
 }
@@ -102,7 +120,7 @@ void Proflame2::register_listener(Proflame2Function function,
 
 // String conversion helper functions
 
-const LogString *function_to_string(const Proflame2Function &function) {
+const LogString *Proflame2::function_to_string(const Proflame2Function &function) {
   switch (function) {
     case Proflame2Function::AUX:
       return LOG_STR("AUX");
@@ -125,7 +143,7 @@ const LogString *function_to_string(const Proflame2Function &function) {
   }
 }
 
-const LogString *command_type_to_string(const Proflame2CommandType &type) {
+const LogString *Proflame2::command_type_to_string(const Proflame2CommandType &type) {
   auto t = static_cast<uint8_t>(type);
   if ((t & 0xf) == 0xd) {
     return (t & RESPONSE_MASK) ? LOG_STR("SET RESPONSE") : LOG_STR("SET REQUEST");
@@ -133,7 +151,7 @@ const LogString *command_type_to_string(const Proflame2CommandType &type) {
   return (t & RESPONSE_MASK) ? LOG_STR("GET RESPONSE") : LOG_STR("GET REQUEST");
 }
 
-const LogString *register_to_string(const Proflame2Register &reg) {
+const LogString *Proflame2::register_to_string(const Proflame2Register &reg) {
   switch (reg) {
     case Proflame2Register::CONTROL:
       return LOG_STR("CONTROL");
@@ -146,7 +164,7 @@ const LogString *register_to_string(const Proflame2Register &reg) {
   }
 }
 
-const LogString *control_state_to_string(const Proflame2ControlState &state) {
+const LogString *Proflame2::control_state_to_string(const Proflame2ControlState &state) {
   switch (state) {
     case Proflame2ControlState::UNKNOWN:
       return LOG_STR("Unknown");
@@ -159,7 +177,7 @@ const LogString *control_state_to_string(const Proflame2ControlState &state) {
   }
 }
 
-const LogString *mode_to_string(const Proflame2Mode &mode) {
+const LogString *Proflame2::mode_to_string(const Proflame2Mode &mode) {
   switch (mode) {
     case Proflame2Mode::OFF:
       return LOG_STR("OFF");
@@ -267,7 +285,7 @@ void Proflame2::process_command_queue_() {
   }
 
   uint32_t now = App.get_loop_component_start_time();
-  auto cmd = this->command_queue_.front();
+  auto &cmd = this->command_queue_.front();
   bool may_send = this->last_command_timestamp_ + COMMAND_DELAY < now;
 
   if (cmd.timestamp == 0) {
@@ -311,7 +329,7 @@ void Proflame2::send_state_() {
   if (!(state[0] & POWER_ON_ONLY_FEATURES_MASK) && state[1] == 0x00) {
     ESP_LOGV(TAG, "No fireplace feature remains on, setting power state to off");
     state[0] = state[0] & (1 << CONTINUOUS_PILOT_BIT);  // Retain possible continuous pilot bit
-    this->update_state1_(bit_cast<Proflame2State1>(state[0]));
+    this->update_state1_(std::bit_cast<Proflame2State1>(state[0]));
   }
 
   if (this->state_.state1 != this->last_reported_state_.state1) {
@@ -378,14 +396,12 @@ void Proflame2::assert_control_() {
 // Response packet handling
 
 void Proflame2::flush_listeners_() {
-  for (const auto &function : this->changed_functions_) {
-    for (auto &listener : this->listeners_) {
-      if (listener.function == function) {
-        listener.on_state_change(&this->state_);
-      }
+  for (auto &listener : this->listeners_) {
+    if (this->changed_functions_[static_cast<size_t>(listener.function)]) {
+      listener.on_state_change(&this->state_);
     }
   }
-  this->changed_functions_.clear();
+  this->changed_functions_.fill(false);
 }
 
 void Proflame2::flush_all_listeners_() {
@@ -405,7 +421,7 @@ void Proflame2::received_packet_(const Proflame2Packet *packet) {
 
   if (!this->command_queue_.empty()) {
     auto cmd = this->command_queue_.front().command;
-    if (cmd.reg == packet->cmd.reg && is_response) {
+    if (response_matches_command(cmd, *packet)) {
       this->command_queue_.pop_front();  // Our packet was acknowledged, next in line please
       if (packet->cmd.type == Proflame2CommandType::SET_RESPONSE) {
         return;  // The SET_RESPONSE payload is just an echo of the SET command.
@@ -468,10 +484,10 @@ template<typename T> bool Proflame2::update_if_changed_(Proflame2Function func, 
       }
       break;
     case Proflame2Function::MODE:
-      if constexpr (std::is_same_v<T, uint8_t>) {
+      if constexpr (std::is_same_v<T, Proflame2Mode>) {
         current_value = static_cast<T>(this->state_.state1.mode);
         if (current_value != new_value) {
-          this->state_.state1.mode = static_cast<Proflame2Mode>(new_value);
+          this->state_.state1.mode = new_value;
           changed = true;
         }
       }
@@ -519,7 +535,7 @@ template<typename T> bool Proflame2::update_if_changed_(Proflame2Function func, 
   if (changed) {
     ESP_LOGV(TAG, "Function %s changed from %d to %d", LOG_STR_ARG(function_to_string(func)),
              static_cast<int>(current_value), static_cast<int>(new_value));
-    this->changed_functions_.insert(func);
+    this->changed_functions_[static_cast<size_t>(func)] = true;
     return true;
   }
 

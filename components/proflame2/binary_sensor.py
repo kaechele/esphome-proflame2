@@ -22,5 +22,6 @@ CONFIG_SCHEMA = cv.Schema(
 
 async def to_code(config):
     parent = await cg.get_variable(config[CONF_PROFLAME2_ID])
-    control_sensor = await binary_sensor.new_binary_sensor(config[CONF_CONTROL_STATE])
-    cg.add(parent.set_control_binary_sensor(control_sensor))
+    if control_config := config.get(CONF_CONTROL_STATE):
+        control_sensor = await binary_sensor.new_binary_sensor(control_config)
+        cg.add(parent.set_control_binary_sensor(control_sensor))
