@@ -70,3 +70,8 @@ endif
 .PHONY: update-wokwi-api
 update-wokwi-api:
 	curl -o wokwi/wokwi-api.h https://wokwi.com/api/chips/wokwi-api.h
+
+.PHONY: test-component
+test-component: .venv
+	uv run esphome compile tests/components/proflame2/test.esp32-idf.yaml
+	uv run esphome config tests/components/proflame2/validate.esp32-idf.yaml

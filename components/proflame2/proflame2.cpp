@@ -34,7 +34,7 @@ constexpr uint8_t POWER_ON_ONLY_FEATURES_MASK = 0x7c;
 // Bitmask for the Continuous Pilot Light setting
 constexpr uint8_t CONTINUOUS_PILOT_BIT = 0x07;
 
-Proflame2CommandType expected_response_type(const Proflame2CommandType type) {
+static Proflame2CommandType expected_response_type(const Proflame2CommandType type) {
   switch (type) {
     case Proflame2CommandType::SET:
       return Proflame2CommandType::SET_RESPONSE;
@@ -48,7 +48,7 @@ Proflame2CommandType expected_response_type(const Proflame2CommandType type) {
   }
 }
 
-bool response_matches_command(const Proflame2Command &command, const Proflame2Packet &packet) {
+static bool response_matches_command(const Proflame2Command &command, const Proflame2Packet &packet) {
   return command.reg == packet.cmd.reg && expected_response_type(command.type) == packet.cmd.type;
 }
 
@@ -267,8 +267,42 @@ void Proflame2::send_raw_command_(Proflame2Command command) {
   this->flush();
 }
 
+bool Proflame2::enqueue_command_(const Proflame2Command &command) {
+  if (this->command_queue_size_ >= PROFLAME2_COMMAND_QUEUE_SIZE) {
+    return false;
+  }
+
+  const size_t next = (this->command_queue_head_ + this->command_queue_size_) % PROFLAME2_COMMAND_QUEUE_SIZE;
+  this->command_queue_[next] = {.command = command};
+  this->command_queue_size_++;
+  return true;
+}
+
+Proflame2QueueCommand *Proflame2::command_queue_front_() {
+  if (this->command_queue_size_ == 0) {
+    return nullptr;
+  }
+
+  return &this->command_queue_[this->command_queue_head_];
+}
+
+void Proflame2::pop_command_queue_front_() {
+  if (this->command_queue_size_ == 0) {
+    return;
+  }
+
+  this->command_queue_head_ = (this->command_queue_head_ + 1) % PROFLAME2_COMMAND_QUEUE_SIZE;
+  this->command_queue_size_--;
+}
+
+void Proflame2::clear_command_queue_() {
+  this->command_queue_head_ = 0;
+  this->command_queue_size_ = 0;
+}
+
 void Proflame2::process_command_queue_() {
-  if (this->command_queue_.empty()) {
+  auto *queued = this->command_queue_front_();
+  if (queued == nullptr) {
     // Poll only if we're not busy doing other things.
     // This gives precedence to state change commands and avoids
     // race conditions with stale data coming in just as we change states.
@@ -285,7 +319,7 @@ void Proflame2::process_command_queue_() {
   }
 
   uint32_t now = App.get_loop_component_start_time();
-  auto &cmd = this->command_queue_.front();
+  auto &cmd = *queued;
   bool may_send = this->last_command_timestamp_ + COMMAND_DELAY < now;
 
   if (cmd.timestamp == 0) {
@@ -301,7 +335,7 @@ void Proflame2::process_command_queue_() {
   if (msg_age > RECEIVE_TIMEOUT) {
     ESP_LOGW(TAG, "Command %s(%s) timeout, command discarded", LOG_STR_ARG(command_type_to_string(cmd.command.type)),
              LOG_STR_ARG(register_to_string(cmd.command.reg)));
-    this->command_queue_.pop_front();
+    this->pop_command_queue_front_();
     return;
   }
 
@@ -314,7 +348,12 @@ void Proflame2::process_command_queue_() {
 }
 
 void Proflame2::send_command_(const Proflame2Command &command) {
-  this->command_queue_.push_back({.command = command});
+  if (!this->enqueue_command_(command)) {
+    ESP_LOGW(TAG, "Command queue full, dropping %s(%s)", LOG_STR_ARG(command_type_to_string(command.type)),
+             LOG_STR_ARG(register_to_string(command.reg)));
+    return;
+  }
+
   this->process_command_queue_();
 }
 
@@ -419,10 +458,10 @@ void Proflame2::received_packet_(const Proflame2Packet *packet) {
   }
   (void) packet;  // Use packet parameter in all paths
 
-  if (!this->command_queue_.empty()) {
-    auto cmd = this->command_queue_.front().command;
+  if (auto *queued = this->command_queue_front_(); queued != nullptr) {
+    auto cmd = queued->command;
     if (response_matches_command(cmd, *packet)) {
-      this->command_queue_.pop_front();  // Our packet was acknowledged, next in line please
+      this->pop_command_queue_front_();  // Our packet was acknowledged, next in line please
       if (packet->cmd.type == Proflame2CommandType::SET_RESPONSE) {
         return;  // The SET_RESPONSE payload is just an echo of the SET command.
                  // The payload is identical to the original SET command, even if the SET failed.
@@ -571,7 +610,7 @@ void Proflame2::handle_control_response_(const Proflame2Packet *packet) {
     if (control_lost) {
       // We lost control of the IFC, clear all queued commands
       ESP_LOGW(TAG, "UART is locked out of controlling the fireplace (e.g. by another remote)");
-      this->command_queue_.clear();
+      this->clear_command_queue_();
     }
   }
 #ifdef USE_BINARY_SENSOR

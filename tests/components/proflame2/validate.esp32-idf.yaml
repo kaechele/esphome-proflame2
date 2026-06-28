@@ -1,0 +1,29 @@
+esphome:
+  name: proflame2-validate-esp32-idf
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+external_components:
+  - source:
+      type: local
+      path: ../../../components
+    components: [proflame2]
+
+uart:
+  id: uart_proflame2
+  tx_pin: GPIO27
+  rx_pin: GPIO25
+  baud_rate: 9600
+
+proflame2:
+  id: proflame2_dev
+  uart_id: uart_proflame2
+
+binary_sensor:
+  - platform: proflame2
+    proflame2_id: proflame2_dev

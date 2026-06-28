@@ -1,0 +1,34 @@
+proflame2:
+  id: proflame2_dev
+
+fan:
+  - platform: proflame2
+    id: comfort_fan
+    name: Comfort Fan
+
+light:
+  - platform: proflame2
+    flame:
+      id: flame
+      name: Flame
+    light:
+      id: night_light
+      name: Night Light
+
+switch:
+  - platform: proflame2
+    aux:
+      id: aux
+      name: Fireplace AUX
+    pilot_light:
+      id: pilot_light
+      name: Continuous Pilot
+    split_flow:
+      id: split_flow
+      name: Split Flow
+
+binary_sensor:
+  - platform: proflame2
+    control_state:
+      id: control_state
+      name: IFC Control State

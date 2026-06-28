@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <deque>
 #include <functional>
 #include <vector>
 
@@ -25,6 +24,7 @@ enum class Proflame2Function : uint8_t {
 };
 
 constexpr size_t PROFLAME2_FUNCTION_COUNT = static_cast<size_t>(Proflame2Function::SPLIT_FLOW) + 1;
+constexpr size_t PROFLAME2_COMMAND_QUEUE_SIZE = 8;
 
 enum class Proflame2CommandType : uint8_t {
   SET = 0x5D,
@@ -184,7 +184,9 @@ class Proflame2 : public PollingComponent, public uart::UARTDevice {
   std::vector<Proflame2FunctionListener> listeners_;
   std::array<bool, PROFLAME2_FUNCTION_COUNT> changed_functions_{};
 
-  std::deque<Proflame2QueueCommand> command_queue_;
+  std::array<Proflame2QueueCommand, PROFLAME2_COMMAND_QUEUE_SIZE> command_queue_{};
+  size_t command_queue_head_{0};
+  size_t command_queue_size_{0};
   uint32_t last_command_timestamp_ = 0;
   Proflame2PollRequest poll_registers_ = {};
 
@@ -193,6 +195,10 @@ class Proflame2 : public PollingComponent, public uart::UARTDevice {
 #endif
 
   void send_raw_command_(Proflame2Command command);
+  bool enqueue_command_(const Proflame2Command &command);
+  Proflame2QueueCommand *command_queue_front_();
+  void pop_command_queue_front_();
+  void clear_command_queue_();
   void process_command_queue_();
   void send_command_(const Proflame2Command &command);
   void send_state_();
