@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <functional>
-#include <vector>
 
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/core/component.h"
+#include "esphome/core/helpers.h"
 #include "esphome/components/uart/uart.h"
 
 namespace esphome {
@@ -181,7 +181,7 @@ class Proflame2 : public PollingComponent, public uart::UARTDevice {
  protected:
   Proflame2State state_;
   Proflame2State last_reported_state_;
-  std::vector<Proflame2FunctionListener> listeners_;
+  StaticVector<Proflame2FunctionListener, PROFLAME2_FUNCTION_COUNT> listeners_;
   std::array<bool, PROFLAME2_FUNCTION_COUNT> changed_functions_{};
 
   std::array<Proflame2QueueCommand, PROFLAME2_COMMAND_QUEUE_SIZE> command_queue_{};

@@ -593,7 +593,7 @@ void Proflame2::handle_control_response_(const Proflame2Packet *packet) {
       // If the remote was last used a previous state may still be set, albeit with the fireplace mode set to OFF.
       // In that case ALL of these functions would return to their previous state if ANY function needs to set the
       // fireplace mode to ON.
-      // This can cause unexpected situations where, for example, the flame turns on when the user requests the
+      // This can cause unexpected situations where, for example, the flame also turns on when the user requests the
       // comfort fan to be on.
       // Therefore we set everything to off, except for the pilot light, which can be thought of
       // as more of a config value than a state.
