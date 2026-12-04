@@ -1,29 +1,25 @@
 import esphome.codegen as cg
 from esphome.components import fan
-import esphome.config_validation as cv
+from esphome.types import ConfigType
 
-from .. import CONF_PROFLAME2_ID, Proflame2, Proflame2_ns
+from .. import (
+    PROFLAME2_CHILD_SCHEMA,
+    Proflame2Child,
+    proflame2_ns,
+    register_proflame2_child,
+)
 
 CODEOWNERS = ["@kaechele"]
 DEPENDENCIES = ["proflame2"]
 
-Proflame2Fan = Proflame2_ns.class_(
-    "Proflame2Fan", cg.Component, cg.Parented.template(Proflame2), fan.Fan
+Proflame2Fan = proflame2_ns.class_(
+    "Proflame2Fan", cg.Component, fan.Fan, Proflame2Child
 )
 
-CONFIG_SCHEMA = fan.fan_schema(Proflame2Fan).extend(
-    {
-        cv.GenerateID(CONF_PROFLAME2_ID): cv.use_id(Proflame2),
-    }
-)
+CONFIG_SCHEMA = fan.fan_schema(Proflame2Fan).extend(PROFLAME2_CHILD_SCHEMA)
 
 
-CONF_FAN = "fan"
-
-
-async def to_code(config):
-    parent = await cg.get_variable(config[CONF_PROFLAME2_ID])
-
+async def to_code(config: ConfigType) -> None:
     var = await fan.new_fan(config)
-    await cg.register_parented(var, parent)
     await cg.register_component(var, config)
+    await register_proflame2_child(var, config)

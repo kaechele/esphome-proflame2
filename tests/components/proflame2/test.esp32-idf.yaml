@@ -1,27 +1,3 @@
-esphome:
-  name: proflame2-test-esp32-idf
-
-esp32:
-  board: esp32dev
-  framework:
-    type: esp-idf
-
-logger:
-
-external_components:
-  - source:
-      type: local
-      path: ../../../components
-    components: [proflame2]
-
-uart:
-  id: uart_proflame2
-  tx_pin: GPIO27
-  rx_pin: GPIO25
-  baud_rate: 9600
-
-proflame2:
-  id: proflame2_dev
-  uart_id: uart_proflame2
-
-<<: !include common.yaml
+packages:
+  uart: !include ../../test_build_components/common/uart/esp32-idf.yaml
+  proflame2: !include common.yaml
