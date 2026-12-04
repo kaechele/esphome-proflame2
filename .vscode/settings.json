@@ -6,11 +6,12 @@
     "--query-driver=${userHome}/.platformio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32-elf-*",
     //"--background-index"
     // "--path-mappings=${workspaceFolder}/components/proflame2/=${workspaceFolder}/.esphome/build/proflame2-test/src/esphome/components/proflame2/"
-    "--compile-commands-dir=${workspaceFolder}/.esphome/build/proflame2-test/.pioenvs/proflame2-test"
+    "--compile-commands-dir=${workspaceFolder}/.esphome/build/proflame2-test/build"
   ],
   "clangd.fallbackFlags": [
     //"--include-directory=${workspaceFolder}/.esphome/build/proflame2-test/src"
     //"--include-directory=${workspaceFolder}/.esphome/build/proflame2-test/.piolibdeps/proflame2-test/ArduinoJson/src"
   ],
-  "clangd.path": "/home/felix/.espressif/tools/esp-clang/esp-20.1.1_20250829/esp-clang/bin/clangd"
+  "clangd.path": "${userHome}/.espressif/tools/esp-clangd/esp-21.1.3_20260408/esp-clangd/bin/clangd",
+  "makefile.configureOnOpen": false
 }
