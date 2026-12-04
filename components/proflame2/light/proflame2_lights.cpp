@@ -2,8 +2,7 @@
 #include "esphome/core/helpers.h"
 #include "proflame2_lights.h"
 
-namespace esphome {
-namespace proflame2 {
+namespace esphome::proflame2 {
 
 static const char *const TAG = "proflame2.light";
 
@@ -24,7 +23,7 @@ void Proflame2BaseLight::setup() {
         break;
       default:
         ESP_LOGE(TAG, "Proflame2Light: Function mismatch, can't read light level for %s",
-                 this->parent_->function_to_string(this->function_));
+                 LOG_STR_ARG(this->parent_->function_to_string(this->function_)));
         return;
     }
 
@@ -45,7 +44,7 @@ void Proflame2BaseLight::setup() {
     this->brightness_ = light_level;
 
     ESP_LOGV(TAG, "Proflame2%s: Received state update: Light Level=%d, ESPHome Value=%f",
-             this->parent_->function_to_string(this->function_), light_level, bri);
+             LOG_STR_ARG(this->parent_->function_to_string(this->function_)), light_level, bri);
     call.set_state(this->parent_->is_on());  // Flame or Light can only be on if the fireplace itself is on
     call.set_brightness(bri);
     call.perform();
@@ -53,7 +52,7 @@ void Proflame2BaseLight::setup() {
 }
 
 void Proflame2BaseLight::dump_config() {
-  ESP_LOGCONFIG(TAG, "Proflame2 %s:", this->parent_->function_to_string(this->function_));
+  ESP_LOGCONFIG(TAG, "Proflame2 %s:", LOG_STR_ARG(this->parent_->function_to_string(this->function_)));
 }
 
 void Proflame2BaseLight::write_state(light::LightState *state) {
@@ -86,5 +85,4 @@ void Proflame2BaseLight::write_state(light::LightState *state) {
   }
 }
 
-}  // namespace proflame2
-}  // namespace esphome
+}  // namespace esphome::proflame2

@@ -6,8 +6,7 @@
 
 #include "proflame2.h"
 
-namespace esphome {
-namespace proflame2 {
+namespace esphome::proflame2 {
 
 static const char *const TAG = "proflame2";
 // Log packet related messages to different tag to ease filtering during debugging
@@ -631,5 +630,4 @@ void Proflame2::update_state2_(Proflame2State2 state) {
   this->update_if_changed_(Proflame2Function::FLAME, state.flame_height);
 }
 
-}  // namespace proflame2
-}  // namespace esphome
+}  // namespace esphome::proflame2

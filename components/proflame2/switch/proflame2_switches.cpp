@@ -1,16 +1,15 @@
 #include "proflame2_switches.h"
 #include "esphome/components/proflame2/proflame2.h"
 
-namespace esphome {
-namespace proflame2 {
+namespace esphome::proflame2 {
 
 static const char *const TAG = "proflame2.switch";
 
 void Proflame2Switch::setup() {
   this->parent_->register_listener(this->function_, [this](Proflame2State *state) {
     bool state_is_on = this->parent_->get_switch_is_on(this->function_);
-    ESP_LOGV(TAG, "IFC reported %s switch state is: %s", this->parent_->function_to_string(this->function_),
-             ONOFF(state_is_on));
+    ESP_LOGV(TAG, "IFC reported %s switch state is: %s",
+             LOG_STR_ARG(this->parent_->function_to_string(this->function_)), ONOFF(state_is_on));
     this->publish_state(state_is_on);
   });
 }
@@ -22,5 +21,4 @@ void Proflame2Switch::write_state(bool state) {
   this->publish_state(state);
 }
 
-}  // namespace proflame2
-}  // namespace esphome
+}  // namespace esphome::proflame2

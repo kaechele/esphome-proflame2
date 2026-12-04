@@ -2,8 +2,7 @@
 #include "proflame2_fan.h"
 #include <cstdint>
 
-namespace esphome {
-namespace proflame2 {
+namespace esphome::proflame2 {
 
 static const char *const TAG = "proflame2.fan";
 
@@ -32,5 +31,4 @@ void Proflame2Fan::control(const fan::FanCall &call) {
   this->publish_state();
 }
 
-}  // namespace proflame2
-}  // namespace esphome
+}  // namespace esphome::proflame2

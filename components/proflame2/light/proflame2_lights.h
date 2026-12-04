@@ -4,8 +4,7 @@
 #include "esphome/components/light/light_output.h"
 #include "esphome/components/proflame2/proflame2.h"
 
-namespace esphome {
-namespace proflame2 {
+namespace esphome::proflame2 {
 
 class Proflame2BaseLight : public light::LightOutput, public Component, public Parented<Proflame2> {
  public:
@@ -38,5 +37,4 @@ class Proflame2Flame : public Proflame2BaseLight {
   Proflame2Flame() : Proflame2BaseLight(Proflame2Function::FLAME) {}
 };
 
-}  // namespace proflame2
-}  // namespace esphome
+}  // namespace esphome::proflame2

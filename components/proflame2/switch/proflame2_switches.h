@@ -3,8 +3,7 @@
 #include "esphome/components/switch/switch.h"
 #include "esphome/components/proflame2/proflame2.h"
 
-namespace esphome {
-namespace proflame2 {
+namespace esphome::proflame2 {
 
 class Proflame2Switch : public switch_::Switch, public Component, public Parented<Proflame2> {
  public:
@@ -32,7 +31,6 @@ class Proflame2SplitFlowSwitch : public Proflame2Switch {
   Proflame2SplitFlowSwitch() : Proflame2Switch(Proflame2Function::SPLIT_FLOW) {}
 };
 
-}  // namespace proflame2
-}  // namespace esphome
+}  // namespace esphome::proflame2
 
 //

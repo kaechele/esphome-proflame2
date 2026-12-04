@@ -1,8 +1,16 @@
 {
   "C_Cpp.formatting": "clangFormat",
   "C_Cpp.intelliSenseEngine": "disabled",
+  "clangd.arguments": [
+    //"--query-driver=${userHome}/.espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin/xtensa-esp*",
+    "--query-driver=${userHome}/.platformio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32-elf-*",
+    //"--background-index"
+    // "--path-mappings=${workspaceFolder}/components/proflame2/=${workspaceFolder}/.esphome/build/proflame2-test/src/esphome/components/proflame2/"
+    "--compile-commands-dir=${workspaceFolder}/.esphome/build/proflame2-test/.pioenvs/proflame2-test"
+  ],
   "clangd.fallbackFlags": [
-    "--include-directory=${workspaceFolder}/.esphome/build/proflame2-test/src",
-    "--include-directory=${workspaceFolder}/.esphome/build/proflame2-test/.piolibdeps/proflame2-test/ArduinoJson/src"
-  ]
+    //"--include-directory=${workspaceFolder}/.esphome/build/proflame2-test/src"
+    //"--include-directory=${workspaceFolder}/.esphome/build/proflame2-test/.piolibdeps/proflame2-test/ArduinoJson/src"
+  ],
+  "clangd.path": "/home/felix/.espressif/tools/esp-clang/esp-20.1.1_20250829/esp-clang/bin/clangd"
 }

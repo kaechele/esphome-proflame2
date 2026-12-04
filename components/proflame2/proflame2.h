@@ -9,8 +9,7 @@
 #include "esphome/core/helpers.h"
 #include "esphome/components/uart/uart.h"
 
-namespace esphome {
-namespace proflame2 {
+namespace esphome::proflame2 {
 
 enum class Proflame2Function : uint8_t {
   AUX = 0,
@@ -215,5 +214,4 @@ class Proflame2 : public PollingComponent, public uart::UARTDevice {
   void update_state1_(Proflame2State1 state);
   void update_state2_(Proflame2State2 state);
 };
-}  // namespace proflame2
-}  // namespace esphome
+}  // namespace esphome::proflame2

@@ -6,8 +6,7 @@
 
 static const int PROFLAME2_FAN_SPEED_COUNT = 6;
 
-namespace esphome {
-namespace proflame2 {
+namespace esphome::proflame2 {
 class Proflame2Fan : public Component, public Parented<Proflame2>, public fan::Fan {
  public:
   void setup() override;
@@ -18,5 +17,4 @@ class Proflame2Fan : public Component, public Parented<Proflame2>, public fan::F
  protected:
   void control(const fan::FanCall &call) override;
 };
-}  // namespace proflame2
-}  // namespace esphome
+}  // namespace esphome::proflame2

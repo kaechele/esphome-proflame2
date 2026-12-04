@@ -1,11 +1,26 @@
 If:
   PathMatch: components/.*
 CompileFlags:
-  Add: [-xc++, -std=c++20, -Wall, -Wno-unused-const-variable]
+  CompilationDatabase: .esphome/build/proflame2-test/.pioenvs/proflame2-test
+  Add:
+    - -Wno-unknown-warning-option
+    - -Wno-unknown-pragmas
+    - -ferror-limit=0
+  Remove:
+    - -mtarget-align
+    - -mlongcalls
+    - -fstrict-volatile-bitfields
+    - -free
+    - -fipa-pta
+    - -mtext-section-literals
+    - -fno-tree-switch-conversion
 
 ---
-
 If:
   PathMatch: wokwi/.*
 CompileFlags:
-  Add: [-xc, -std=c23, -Wall, -Wno-unused-const-variable]
+  Add:
+    - -xc++
+    - -std=c23
+    - -Wall
+    - -Wno-unused-const-variable
