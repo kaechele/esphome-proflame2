@@ -23,10 +23,6 @@ logger:
   initial_level: VERBOSE
 #  logs:
 #    proflame2: VERY_VERBOSE
-#    proflame2.fan: VERY_VERBOSE
-#    proflame2.binary_sensor: VERY_VERBOSE
-#    proflame2.light: VERY_VERBOSE
-#    proflame2.switch: VERY_VERBOSE
 #    light: VERY_VERBOSE
 #    fan: VERY_VERBOSE
 #    switch: VERY_VERBOSE

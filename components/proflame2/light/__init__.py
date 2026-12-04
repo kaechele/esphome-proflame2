@@ -1,3 +1,4 @@
+from esphome.automation import parent_ref
 import esphome.codegen as cg
 from esphome.components import light
 import esphome.config_validation as cv
@@ -5,30 +6,31 @@ from esphome.const import CONF_DEFAULT_TRANSITION_LENGTH, CONF_GAMMA_CORRECT, CO
 from esphome.types import ConfigType
 
 from .. import (
+    CONF_PROFLAME2_ID,
     PROFLAME2_CHILD_SCHEMA,
-    Proflame2Child,
-    Proflame2Function,
+    REG_STATE_1,
+    REG_STATE_2,
+    STATE_PUBLISHER,
+    VALUES,
     proflame2_ns,
-    register_proflame2_child,
 )
 
 CODEOWNERS = ["@kaechele"]
 DEPENDENCIES = ["proflame2"]
 
 Proflame2Light = proflame2_ns.class_(
-    "Proflame2Light", light.LightOutput, cg.Component, Proflame2Child
+    "Proflame2Light", light.LightOutput, cg.Parented.template(proflame2_ns.Proflame2)
 )
 
 CONF_FLAME = "flame"
-ICON_FIREPLACE = "mdi:fireplace"
 
-_FUNCTIONS = {
-    CONF_LIGHT: Proflame2Function.PROFLAME2_FUNCTION_LIGHT,
-    CONF_FLAME: Proflame2Function.PROFLAME2_FUNCTION_FLAME,
+# The 6 levels of the night light and of the flame height
+_FIELDS = {
+    CONF_LIGHT: cg.RegisterField(register=REG_STATE_1, shift=4, mask=0x07),
+    CONF_FLAME: cg.RegisterField(register=REG_STATE_2, shift=0, mask=0x07),
 }
 
-# Gamma correction and transitions make the 6 discrete levels behave non-linearly,
-# so both are off by default.
+# Each brightness maps to one of the 6 levels, so a curve or a fade would only skip levels
 _LEVEL_DEFAULTS = {
     cv.Optional(CONF_GAMMA_CORRECT, default=1.0): cv.positive_float,
     cv.Optional(
@@ -36,21 +38,42 @@ _LEVEL_DEFAULTS = {
     ): cv.positive_time_period_milliseconds,
 }
 
+
+def _validate_levels(config: ConfigType) -> ConfigType:
+    if config[CONF_GAMMA_CORRECT] != 1.0:
+        raise cv.Invalid("This light only supports 1.0", path=[CONF_GAMMA_CORRECT])
+    if config[CONF_DEFAULT_TRANSITION_LENGTH].total_milliseconds != 0:
+        raise cv.Invalid(
+            "This light only supports 0s", path=[CONF_DEFAULT_TRANSITION_LENGTH]
+        )
+    return config
+
+
+def _level_light_schema(**kwargs: str) -> cv.Schema:
+    return cv.All(
+        light.light_schema(
+            Proflame2Light, light.LightType.BRIGHTNESS_ONLY, **kwargs
+        ).extend(_LEVEL_DEFAULTS),
+        _validate_levels,
+    )
+
+
 CONFIG_SCHEMA = PROFLAME2_CHILD_SCHEMA.extend(
     {
-        cv.Optional(CONF_LIGHT): light.light_schema(
-            Proflame2Light, light.LightType.BRIGHTNESS_ONLY
-        ).extend(_LEVEL_DEFAULTS),
-        cv.Optional(CONF_FLAME): light.light_schema(
-            Proflame2Light, light.LightType.BRIGHTNESS_ONLY, icon=ICON_FIREPLACE
-        ).extend(_LEVEL_DEFAULTS),
+        cv.Optional(CONF_LIGHT): _level_light_schema(),
+        cv.Optional(CONF_FLAME): _level_light_schema(icon="mdi:fireplace"),
     }
 )
 
 
 async def to_code(config: ConfigType) -> None:
-    for key, function in _FUNCTIONS.items():
-        if (conf := config.get(key)) is not None:
-            var = await light.new_light(conf, function)
-            await cg.register_component(var, conf)
-            await register_proflame2_child(var, config)
+    hub = await cg.get_variable(config[CONF_PROFLAME2_ID])
+    for key, field in _FIELDS.items():
+        if (conf := config.get(key)) is None:
+            continue
+        var = await light.new_light(conf, field.register, field.shift)
+        cg.add(var.set_parent(hub))
+        STATE_PUBLISHER.add(
+            hub,
+            parent_ref(var).set_level(field.shifted(VALUES)),
+        )

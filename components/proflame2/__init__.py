@@ -1,7 +1,6 @@
 import esphome.codegen as cg
 from esphome.components import uart
 import esphome.config_validation as cv
-from esphome.cpp_generator import MockObj
 from esphome.types import ConfigType
 
 CODEOWNERS = ["@kaechele"]
@@ -11,10 +10,27 @@ DOMAIN = "proflame2"
 proflame2_ns = cg.esphome_ns.namespace("proflame2")
 
 Proflame2 = proflame2_ns.class_("Proflame2", cg.PollingComponent, uart.UARTDevice)
-Proflame2Child = proflame2_ns.class_("Proflame2Child", cg.Parented.template(Proflame2))
-Proflame2Function = proflame2_ns.enum("Proflame2Function", is_class=True)
+Proflame2Registers = proflame2_ns.class_("Proflame2Registers")
 
 CONF_PROFLAME2_ID = "proflame2_id"
+
+# Index of each state register in Proflame2Registers
+REG_STATE_1 = 0  # 0x17
+REG_STATE_2 = 1  # 0x18
+
+# Publishes the state registers to the entities each time they change
+STATE_PUBLISHER = cg.HubFunction(
+    "state",
+    cg.void,
+    [(Proflame2Registers.const_ref(), "values")],
+    define="USE_PROFLAME2_STATE_PUBLISHER",
+)
+VALUES = STATE_PUBLISHER.param("values")
+# The dump_config lines of the entities that are not components
+DUMP = cg.HubFunction(
+    "dump", cg.void, [(cg.const_char_ptr, "tag")], define="USE_PROFLAME2_DUMP"
+)
+DUMP_TAG = DUMP.param("tag")
 
 CONFIG_SCHEMA = (
     cv.Schema(
@@ -40,15 +56,6 @@ PROFLAME2_CHILD_SCHEMA = cv.Schema(
         cv.GenerateID(CONF_PROFLAME2_ID): cv.use_id(Proflame2),
     }
 )
-
-_register_child = cg.slot_list("PROFLAME2_CHILD_COUNT", "register_child", DOMAIN)
-
-
-async def register_proflame2_child(var: MockObj, config: ConfigType) -> None:
-    """Attach an entity to its hub, which tells it when its function changes."""
-    parent = await cg.get_variable(config[CONF_PROFLAME2_ID])
-    await cg.register_parented(var, parent)
-    cg.add(_register_child(parent, var))
 
 
 async def to_code(config: ConfigType) -> None:
