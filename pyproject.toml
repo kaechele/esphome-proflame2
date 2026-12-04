@@ -3,7 +3,7 @@ name = "esphome-proflame2"
 version = "0.1.0"
 description = "ESPHome custom component for SIT Proflame 2 controlled fireplaces"
 readme = "README.md"
-requires-python = ">=3.13,<3.15"
+requires-python = ">=3.13,<3.16"
 dependencies = [
     "esphome>=2025.5.2",
     "ruff>=0.15.0",
