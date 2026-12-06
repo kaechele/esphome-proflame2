@@ -62,8 +62,10 @@ void Proflame2::loop() {
     if (now - this->sent_at_ > RECEIVE_TIMEOUT_MS) {
       this->request_timed_out_();
     } else {
-      if (now - this->last_tx_ > COMMAND_DELAY_MS)
+      if (now - this->last_tx_ > COMMAND_DELAY_MS) {
+        ESP_LOGV(TAG, "Resending to 0x%02X", this->request_[PKT_REG]);
         this->transmit_();
+      }
       return;
     }
   }
@@ -171,6 +173,12 @@ void Proflame2::start_request_(uint8_t type, uint8_t bit, uint8_t value) {
   this->request_[PKT_REG] = REG_CONTROL + bit_index(bit);
   this->request_[PKT_CHECKSUM] = xor_bytes(this->request_.data(), PKT_CHECKSUM);
   this->sent_at_ = App.get_loop_component_start_time();
+  if (type == TYPE_SET) {
+    ESP_LOGV(TAG, "SET 0x%02X: %02X %02X %02X", this->request_[PKT_REG], this->request_[1], this->request_[2],
+             this->request_[3]);
+  } else {
+    ESP_LOGVV(TAG, "GET 0x%02X", this->request_[PKT_REG]);
+  }
   this->transmit_();
 }
 
